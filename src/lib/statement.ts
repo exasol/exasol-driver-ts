@@ -56,7 +56,10 @@ export class Statement implements IStatement {
    */
   async execute(...args: unknown[]): Promise<SQLResponse<SQLQueriesResponse>> {
     const columns = this.columns;
-    if (args.length % columns.length !== 0) {
+    // A statement without parameters accepts no values; Exasol executes it once with zero rows of data. A statement with
+    // parameters needs at least one row of values, otherwise Exasol would execute it zero times without an error.
+    const valuesCountValid = columns.length === 0 ? args.length === 0 : args.length > 0 && args.length % columns.length === 0;
+    if (!valuesCountValid) {
       return Promise.reject(ErrInvalidValuesCount);
     }
 
@@ -75,7 +78,7 @@ export class Statement implements IStatement {
           columns: this.columns,
           statementHandle: this.statementHandle,
           numColumns: this.columns.length,
-          numRows: data[0].length,
+          numRows: columns.length === 0 ? 0 : data[0].length,
           data: data,
         })
       )

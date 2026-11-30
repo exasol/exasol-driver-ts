@@ -186,6 +186,51 @@ export const basicTests = (runtime: IntegrationTestRuntime) => {
         }
       });
 
+      // [itest->dsn~runtime-prepared-statement-creation~1]
+      test('Execute prepared statements without parameters', async () => {
+        const driver = await openConnection();
+        await driver.execute(`CREATE SCHEMA ${schemaName}`);
+        await driver.execute(`CREATE TABLE ${schemaName}.TEST_TABLE(x INT)`);
+
+        const insert = await driver.prepare(`INSERT INTO ${schemaName}.TEST_TABLE VALUES 42`);
+        try {
+          const response = await insert.execute();
+          expect(response.responseData.results[0].rowCount).toBe(1);
+        } finally {
+          await insert.close();
+        }
+
+        const select = await driver.prepare(`SELECT x FROM ${schemaName}.TEST_TABLE`);
+        try {
+          const response = await select.execute();
+          expect(response.responseData.results[0].resultSet?.data).toEqual([[42]]);
+        } finally {
+          await select.close();
+        }
+      });
+
+      // [itest->dsn~runtime-prepared-statement-creation~1]
+      test('Rejects executing a statement with parameters without values', async () => {
+        const driver = await openConnection();
+        const statement = await driver.prepare('SELECT ? FROM DUAL');
+        try {
+          await expect(statement.execute()).rejects.toThrow(
+            'E-EDJS-4: Invalid number of values for prepared statement. Pass the values row by row, one per parameter: ' +
+              'the number of values must be a positive multiple of the number of parameters, or zero for a statement without parameters.',
+          );
+        } finally {
+          await statement.close();
+        }
+      });
+
+      // [itest->dsn~runtime-prepared-statement-creation~1]
+      test('Rejects invalid SQL with the SQL error and remains usable', async () => {
+        const driver = await openConnection();
+        await expect(driver.prepare('SELEC 1')).rejects.toThrow("E-EDJS-25: SQL error: code: '42000', message: 'syntax error, unexpected");
+        const result = await driver.query('SELECT 1 AS X');
+        expect(result.getRows()).toEqual([{ X: 1 }]);
+      });
+
       // Covers rows in the first message and fetched rows, see query().
       for (const resultSize of [20, 200, 1000]) {
         test(`limits a prepared statement result of ${resultSize} rows to resultSetMaxRows`, async () => {

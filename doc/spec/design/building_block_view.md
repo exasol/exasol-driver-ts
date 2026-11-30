@@ -43,6 +43,9 @@ Covers:
 - `scn~execute-returns-row-count~1`
 - `scn~raw-response-requested~1`
 - `scn~prepared-statement-execution~2`
+- `scn~prepared-statement-without-parameters~1`
+- `scn~prepared-statement-executed-without-values~1`
+- `scn~prepare-statement-fails~1`
 - `scn~cancel-active-work~1`
 - `scn~csv-import-is-cancelled~1`
 - `scn~parquet-import-is-cancelled~1`

@@ -307,6 +307,20 @@ Covers:
 
 Needs: impl, utest, itest
 
+### Prepared Statement Creation
+`dsn~runtime-prepared-statement-creation~1`
+
+**Given** an authenticated driver and SQL text
+**When** `prepare()` is called
+**Then** the driver sends `createPreparedStatement`, rejects with the SQL error if Exasol returns an error response, and releases the connection on every failure; it treats a missing `parameterData` as a statement without parameters, whose `Statement.execute()` accepts no values and sends zero parameter columns and zero rows of data; for a statement with parameters, `Statement.execute()` rejects a call without values
+
+Covers:
+- `scn~prepared-statement-without-parameters~1`
+- `scn~prepared-statement-executed-without-values~1`
+- `scn~prepare-statement-fails~1`
+
+Needs: impl, utest, itest
+
 ### Prepared Statement Async Disposal
 `dsn~runtime-prepared-statement-async-disposal~1`
 

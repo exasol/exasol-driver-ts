@@ -40,7 +40,12 @@ const getSocketCloseDetails = (cause: unknown): { code: string | number; reason:
 };
 export const ErrClosed = new ExaErrorBuilder('E-EDJS-2').message('Connection was closed.').error();
 export const ErrMalformedData = new ExaErrorBuilder('E-EDJS-3').message('Malformed result.').error();
-export const ErrInvalidValuesCount = new ExaErrorBuilder('E-EDJS-4').message('Invalid value count for prepared status.').error();
+export const ErrInvalidValuesCount = new ExaErrorBuilder('E-EDJS-4')
+  .message('Invalid number of values for prepared statement.')
+  .mitigation(
+    'Pass the values row by row, one per parameter: the number of values must be a positive multiple of the number of parameters, or zero for a statement without parameters.',
+  )
+  .error();
 export const ErrLoggerNil = new ExaErrorBuilder('E-EDJS-5')
   .message('Logger is undefined or null.')
   .mitigation('Set logger in ExasolDriver constructor.')

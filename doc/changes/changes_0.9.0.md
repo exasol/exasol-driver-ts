@@ -32,6 +32,7 @@ The WebSocket factory now receives a second argument `{ rejectUnauthorized }`, w
 * #128: Fixed `ExasolPool` retrying forever when it cannot create a connection
 * #134: Fixed `Statement.execute()` not fetching all rows of a result set and leaving its result-set handle open
 * #135: Fixed `resultSetMaxRows` being ignored for rows in the execute response, and `0` not meaning no limit
+* #131: Fixed `prepare()` failing with a `TypeError` for SQL errors and statements without parameters, and leaving the driver unusable
 
 ## Security
 

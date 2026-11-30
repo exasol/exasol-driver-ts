@@ -70,7 +70,7 @@ interface IntegrationRawResponse {
   status: string;
   responseData: {
     numResults: number;
-    results: Array<{ resultType: string; resultSet?: { numRows?: number; numRowsInMessage?: number; data?: unknown[][] } }>;
+    results: Array<{ resultType: string; rowCount?: number; resultSet?: { numRows?: number; numRowsInMessage?: number; data?: unknown[][] } }>;
   };
 }
 
