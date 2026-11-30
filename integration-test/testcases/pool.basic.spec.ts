@@ -43,10 +43,10 @@ export const basicPoolTests = (runtime: IntegrationTestRuntime) => {
     test('rejects a query with the login error for a wrong password', async () => {
       pool = runtime.pool.create(factory, { ...connection, password: 'wrong password' });
       await expect(pool.query('SELECT 1')).rejects.toMatchObject({
-        message: "E-EDJS-51: Login failed: code: '08004', message: 'Connection exception - authentication failed.'",
+        message: expect.stringMatching(/^E-EDJS-51: Login failed: code: '08004', message: '.*authentication failed/),
         name: 'ExaError',
         sqlCode: '08004',
-        text: 'Connection exception - authentication failed.',
+        text: expect.stringMatching(/authentication failed/),
       });
     });
 

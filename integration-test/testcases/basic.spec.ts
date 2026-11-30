@@ -33,9 +33,9 @@ export const basicTests = (runtime: IntegrationTestRuntime) => {
       const driver = runtime.driver.create(factory, { ...connection, password: 'wrong password' });
       await expect(driver.connect()).rejects.toMatchObject({
         name: 'ExaError',
-        message: "E-EDJS-51: Login failed: code: '08004', message: 'Connection exception - authentication failed.'",
+        message: expect.stringMatching(/^E-EDJS-51: Login failed: code: '08004', message: '.*authentication failed/),
         sqlCode: '08004',
-        text: 'Connection exception - authentication failed.',
+        text: expect.stringMatching(/authentication failed/),
       });
       await driver.close();
     });

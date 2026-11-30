@@ -30,7 +30,7 @@ export interface TestApi {
       toEqual: (expected: unknown) => void;
       toHaveLength: (expected: number) => void;
       toBeLessThan: (expected: number) => void;
-      rejects: { toThrow: (expected: string) => Promise<void> };
+      rejects: { toThrow: (expected: string) => Promise<void>; toMatchObject: (expected: object) => Promise<void> };
     };
     stringMatching: (expected: RegExp) => unknown;
   };
