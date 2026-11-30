@@ -1,5 +1,5 @@
 import { TextDecoder as NodeTextDecoder } from 'util';
-import { newMalformedWebsocketResponseError, newSocketClosedError, newSocketError } from './errors';
+import { ErrInvalidValuesCount, newMalformedWebsocketResponseError, newSocketClosedError, newSocketError } from './errors';
 
 describe('errors (Node)', () => {
   beforeAll(() => {
@@ -28,6 +28,13 @@ describe('errors (Node)', () => {
         "E-EDJS-16: Socket error: '{\"code\":\"ECONNREFUSED\"}'",
       );
     });
+  });
+
+  it('explains how many values a prepared statement accepts', () => {
+    expect(ErrInvalidValuesCount.message).toBe(
+      'E-EDJS-4: Invalid number of values for prepared statement. Pass the values row by row, one per parameter: ' +
+        'the number of values must be a positive multiple of the number of parameters, or zero for a statement without parameters.',
+    );
   });
 
   it('identifies malformed WebSocket response frames', () => {
