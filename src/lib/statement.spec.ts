@@ -141,6 +141,36 @@ describe('statement', () => {
     expect(pool.release).toHaveBeenCalledWith(connection);
   });
 
+  // [utest->dsn~runtime-prepared-statement-creation~1]
+  it('should execute a statement without parameters with zero rows of data', async () => {
+    const sendCommand = jest.fn().mockResolvedValue({ status: 'ok', responseData: { numResults: 1, results: [{ resultType: 'rowCount', rowCount: 1 }] } });
+    const fetchResultSets = jest.fn().mockImplementation((response) => Promise.resolve(response));
+    const { statement } = createStatement(sendCommand, [], fetchResultSets);
+
+    await statement.execute();
+
+    expect(sendCommand).toHaveBeenCalledWith(
+      new ExecutePreparedStatementCommand({ columns: [], statementHandle: 1, numColumns: 0, numRows: 0, data: [] }),
+    );
+  });
+
+  it('should reject values for a statement without parameters', async () => {
+    const sendCommand = jest.fn();
+    const { statement } = createStatement(sendCommand, []);
+
+    await expect(statement.execute('a')).rejects.toBe(ErrInvalidValuesCount);
+    expect(sendCommand).not.toHaveBeenCalled();
+  });
+
+  // [utest->dsn~runtime-prepared-statement-creation~1]
+  it('should reject no values for a statement with parameters', async () => {
+    const sendCommand = jest.fn();
+    const { statement } = createStatement(sendCommand);
+
+    await expect(statement.execute()).rejects.toBe(ErrInvalidValuesCount);
+    expect(sendCommand).not.toHaveBeenCalled();
+  });
+
   it('should close the prepared statement and release the connection', async () => {
     const sendCommand = jest.fn().mockResolvedValue({});
     const { statement, connection, pool } = createStatement(sendCommand);

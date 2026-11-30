@@ -1251,6 +1251,60 @@ describe('sqlClient', () => {
       expect(response.responseData.results[0].resultSet?.data).toEqual([[1]]);
       expect(mockSocketFactory.mockSocket.sentCommands).not.toContainEqual(expect.objectContaining({ command: 'fetch' }));
     });
+
+    describe('failures', () => {
+      beforeEach(async () => {
+        const connectPromise = driver.connect();
+        mockSocketFactory.mockSocket.simulateOpen();
+        await connectPromise;
+      });
+
+      async function expectDriverStillUsable() {
+        await expect(driver.query('select 1')).resolves.toBeDefined();
+      }
+
+      // [utest->dsn~runtime-prepared-statement-creation~1]
+      it('should reject with the SQL error and release the connection when Exasol returns an error', async () => {
+        mockSocketFactory.mockSocket.respondTo('createPreparedStatement', {
+          status: 'error',
+          exception: { sqlCode: '42000', text: 'syntax error' },
+        });
+
+        await expect(driver.prepare('SELEC 1')).rejects.toThrow("E-EDJS-25: SQL error: code: '42000', message: 'syntax error'");
+        await expectDriverStillUsable();
+      });
+
+      // [utest->dsn~runtime-prepared-statement-creation~1]
+      it('should reject and release the connection when sending the command fails', async () => {
+        // An error response without exception makes Connection.sendCommand() reject.
+        mockSocketFactory.mockSocket.respondTo('createPreparedStatement', { status: 'error' });
+
+        await expect(driver.prepare('SELEC 1')).rejects.toThrow('E-EDJS-27');
+        await expectDriverStillUsable();
+      });
+
+      // [utest->dsn~runtime-prepared-statement-creation~1]
+      it('should prepare and execute a statement without parameters', async () => {
+        mockSocketFactory.mockSocket.respondTo('createPreparedStatement', {
+          status: 'ok',
+          responseData: { statementHandle: 6 },
+        });
+
+        const statement = await driver.prepare('select without parameters');
+        await statement.execute();
+        await statement.close();
+
+        expect(mockSocketFactory.mockSocket.sentCommands).toContainEqual(expect.objectContaining({
+          command: 'executePreparedStatement',
+          statementHandle: 6,
+          numColumns: 0,
+          numRows: 0,
+          columns: [],
+          data: [],
+        }));
+        await expectDriverStillUsable();
+      });
+    });
   });
 
   describe('importFromCsvFile', () => {

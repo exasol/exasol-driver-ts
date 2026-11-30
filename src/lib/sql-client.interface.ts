@@ -180,6 +180,9 @@ export interface IStatement extends AsyncDisposable {
   /**
    * Execute the prepared statement with the given args and fetch all rows of its result sets.
    *
+   * The args are the parameter values row by row: their number must be a positive multiple of the number of
+   * parameters. A statement without parameters takes no args. Otherwise the promise rejects with `E-EDJS-4`.
+   *
    * If Exasol rejects the statement itself, the returned response has `status` `'error'` and contains the
    * `exception`. If fetching the rows fails, the promise rejects.
    *

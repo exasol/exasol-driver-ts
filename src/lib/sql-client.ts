@@ -28,7 +28,7 @@ import { ConnectionPool } from './pool/pool';
 import { QueryResult } from './query-result';
 import { CetCancelFunction, IExasolClient, IStatement } from './sql-client.interface';
 import { Statement } from './statement';
-import { CreatePreparedStatementResponse, PublicKeyResponse, SQLQueriesResponse, SQLResponse } from './types';
+import { CreatePreparedStatementResponse, ParameterData, PublicKeyResponse, SQLQueriesResponse, SQLResponse } from './types';
 import { CertificateCheckFailure, getUntrustedCertificateMessage, NO_CERTIFICATE_CHECK, ServerCertificateVerifier } from './server-certificate';
 import { DsnHost, parseDsn, shuffle } from './utils';
 
@@ -688,7 +688,7 @@ export class BaseExasolDriver implements IExasolClient {
       });
   }
 
-  private verifyNoError(data: SQLResponse<SQLQueriesResponse>) {
+  private verifyNoError(data: SQLResponse<unknown>) {
     if (data.status === 'error') {
       if (data.exception) {
         throw newSqlError(data.exception);
@@ -732,6 +732,7 @@ export class BaseExasolDriver implements IExasolClient {
    */
   public async prepare(sqlStatement: string, getCancel?: CetCancelFunction): Promise<IStatement> {
     // [impl->dsn~runtime-prepared-statement-execution~2]
+    // [impl->dsn~runtime-prepared-statement-creation~1]
     const connection = await this.acquire();
     return connection
       .sendCommand<CreatePreparedStatementResponse>(
@@ -742,13 +743,20 @@ export class BaseExasolDriver implements IExasolClient {
         getCancel,
       )
       .then((response) => {
+        this.verifyNoError(response);
         return new Statement(
           connection,
           this.pool,
           response.responseData.statementHandle,
-          response.responseData.parameterData.columns,
+          // Exasol omits parameterData for statements without parameters, although the public type declares it.
+          (response.responseData.parameterData as ParameterData | undefined)?.columns ?? [],
           (data, statementConnection) => this.fetchData(data, statementConnection),
         );
+      })
+      .catch((err) => {
+        // On success the statement owns the connection until close().
+        this.pool.release(connection);
+        throw err;
       });
   }
 

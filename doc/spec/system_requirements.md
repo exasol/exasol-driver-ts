@@ -624,6 +624,42 @@ Covers:
 
 Needs: dsn
 
+### Prepared Statement Without Parameters
+`scn~prepared-statement-without-parameters~1`
+
+**Given** an authenticated driver and a SQL statement without parameters
+**When** the application prepares the statement and executes it without values
+**Then** the driver executes the statement once and returns its result
+
+Covers:
+- `req~use-prepared-statements~1`
+
+Needs: dsn
+
+### Prepared Statement Executed Without Values
+`scn~prepared-statement-executed-without-values~1`
+
+**Given** a prepared statement with parameters
+**When** the application executes it without values
+**Then** the driver rejects the call without sending it to Exasol
+
+Covers:
+- `req~use-prepared-statements~1`
+
+Needs: dsn
+
+### Preparing a Statement Fails
+`scn~prepare-statement-fails~1`
+
+**Given** an authenticated driver
+**When** the application prepares a statement that Exasol rejects, or the command to prepare it fails
+**Then** `prepare()` rejects with the SQL error or the command failure, and the driver remains usable for further operations
+
+Covers:
+- `req~use-prepared-statements~1`
+
+Needs: dsn
+
 ### Cancel Active Work
 `scn~cancel-active-work~1`
 
