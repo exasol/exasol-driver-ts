@@ -214,7 +214,10 @@ export const basicTests = (runtime: IntegrationTestRuntime) => {
         const driver = await openConnection();
         const statement = await driver.prepare('SELECT ? FROM DUAL');
         try {
-          await expect(statement.execute()).rejects.toThrow('E-EDJS-4');
+          await expect(statement.execute()).rejects.toThrow(
+            'E-EDJS-4: Invalid number of values for prepared statement. Pass the values row by row, one per parameter: ' +
+              'the number of values must be a positive multiple of the number of parameters, or zero for a statement without parameters.',
+          );
         } finally {
           await statement.close();
         }
@@ -223,7 +226,7 @@ export const basicTests = (runtime: IntegrationTestRuntime) => {
       // [itest->dsn~runtime-prepared-statement-creation~1]
       test('Rejects invalid SQL with the SQL error and remains usable', async () => {
         const driver = await openConnection();
-        await expect(driver.prepare('SELEC 1')).rejects.toThrow('E-EDJS-25: SQL error');
+        await expect(driver.prepare('SELEC 1')).rejects.toThrow("E-EDJS-25: SQL error: code: '42000', message: 'syntax error, unexpected");
         const result = await driver.query('SELECT 1 AS X');
         expect(result.getRows()).toEqual([{ X: 1 }]);
       });
