@@ -455,6 +455,18 @@ Covers:
 
 Needs: dsn
 
+### Failed Login Reported as Error
+`scn~failed-login-reported-as-error~1`
+
+**Given** a configured driver or pool whose credentials Exasol rejects, for example because of a wrong password
+**When** the application calls `connect()` or runs a pooled query
+**Then** the driver rejects with an error that has a driver error code and a message containing Exasol's SQL code and error text, and keeps the SQL code and error text as properties of the error
+
+Covers:
+- `req~connect-to-exasol~1`
+
+Needs: dsn, uman
+
 ### Connection String Hosts Expanded
 `scn~connection-string-hosts-expanded~1`
 

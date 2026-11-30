@@ -55,6 +55,18 @@ describe('exasolPool', () => {
       expect(factory.urls).toHaveLength(3);
     });
 
+    // [utest->dsn~runtime-login-error~1]
+    it('rejects the query with the login error when the login fails', async () => {
+      const factory = new MultiHostMockWebsocketFactory({}, 'open');
+      const pool = new ExasolPool(factory.factory, { accessToken: 'rejected-token', host: 'exasol1' });
+
+      await expect(pool.query('select 1')).rejects.toMatchObject({
+        message: "E-EDJS-51: Login failed: code: '08004', message: 'authentication failed'",
+        sqlCode: '08004',
+        text: 'authentication failed',
+      });
+    });
+
     it('rejects a query when the certificate mode is not supported in browsers', async () => {
       const factory = new MultiHostMockWebsocketFactory({}, 'open');
       const pool = new ExasolPool(factory.factory, { accessToken: 'access-token', host: 'exasol1/nocertcheck' });

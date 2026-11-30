@@ -28,6 +28,18 @@ export const basicTests = (runtime: IntegrationTestRuntime) => {
       await driver.close();
     });
 
+    // [itest->dsn~runtime-login-error~1]
+    test('rejects a wrong password with an error that keeps the SQL code and text', async () => {
+      const driver = runtime.driver.create(factory, { ...connection, password: 'wrong password' });
+      await expect(driver.connect()).rejects.toMatchObject({
+        name: 'ExaError',
+        message: "E-EDJS-51: Login failed: code: '08004', message: 'Connection exception - authentication failed.'",
+        sqlCode: '08004',
+        text: 'Connection exception - authentication failed.',
+      });
+      await driver.close();
+    });
+
     // [itest->dsn~runtime-login-metadata~1]
     test('stores configured login metadata in the session table', async () => {
       const driver = runtime.driver.create(factory, {
