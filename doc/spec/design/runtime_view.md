@@ -86,6 +86,22 @@ Covers:
 
 Needs: impl, utest
 
+### Login Error
+`dsn~runtime-login-error~1`
+
+**Given** a WebSocket that opened
+**When** Exasol answers the `login` or `loginToken` command or the credentials with an error
+**Then** the driver rejects `connect()` with a `LoginError` (`E-EDJS-51`), whose message contains the `sqlCode` and `text` of the response's exception and which has `sqlCode` and `text` properties with the same values; a pool rejects the query with this error. An error response without exception details rejects with `E-EDJS-27`.
+
+Rationale:
+
+The properties keep applications working that read `sqlCode` and `text` from the rejection, which used to be the plain exception object of the response.
+
+Covers:
+- `scn~failed-login-reported-as-error~1`
+
+Needs: impl, utest, itest
+
 ### Connect Timeout
 `dsn~runtime-dsn-connect-timeout~1`
 

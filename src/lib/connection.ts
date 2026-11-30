@@ -1,5 +1,5 @@
 import { AbortQueryCommand, Commands, CommandsNoResult, DisconnectCommand } from './commands';
-import { ErrClosed, ErrNotConnected, MissingExceptionError, newMalformedWebsocketResponseError, newSocketClosedError, newSocketError } from './errors/errors';
+import { ErrClosed, ErrNotConnected, newMalformedWebsocketResponseError, newMissingExceptionError, newSocketClosedError, newSocketError } from './errors/errors';
 import { ILogger } from './logger/logger';
 import { PoolItem } from './pool/pool';
 import { ResponseCommandQueue } from './response-command-queue';
@@ -153,7 +153,7 @@ export class Connection implements PoolItem {
       const data = this.protocol.parseResponse(event.data);
       this.logger.trace(`[Connection:${this.name}] Received data`);
       if (data.status !== 'ok' && !data.exception) {
-        this.commandQueue.reject(MissingExceptionError);
+        this.commandQueue.reject(newMissingExceptionError());
       } else {
         this.commandQueue.resolve(data);
       }

@@ -39,6 +39,17 @@ export const basicPoolTests = (runtime: IntegrationTestRuntime) => {
       expect(pool).toBeDefined();
     });
 
+    // [itest->dsn~runtime-login-error~1]
+    test('rejects a query with the login error for a wrong password', async () => {
+      pool = runtime.pool.create(factory, { ...connection, password: 'wrong password' });
+      await expect(pool.query('SELECT 1')).rejects.toMatchObject({
+        message: expect.stringMatching(/^E-EDJS-51: Login failed: code: '08004', message: '.*authentication failed/),
+        name: 'ExaError',
+        sqlCode: '08004',
+        text: expect.stringMatching(/authentication failed/),
+      });
+    });
+
     test('Exec and fetch (default min / max connection settings)', async () => {
       pool = runtime.pool.create(factory, connection);
       await createSimpleTestTable();

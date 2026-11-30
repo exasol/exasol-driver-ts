@@ -41,6 +41,24 @@ await driver.query("SELECT * FROM EXA_ALL_SCHEMAS");
 await driver.close();
 ```
 
+<!-- [uman->scn~failed-login-reported-as-error~1] -->
+If Exasol rejects the login, for example because of a wrong password, `connect()` rejects with a `LoginError` (error `E-EDJS-51`). Its message contains the SQL code and the error text from Exasol, which are also available in the `sqlCode` and `text` properties of the error:
+
+```ts
+import { LoginError } from '@exasol/exasol-driver-ts';
+
+try {
+  await driver.connect();
+} catch (error) {
+  if (error instanceof LoginError) {
+    console.error(`Login failed with SQL code ${error.sqlCode}: ${error.text}`);
+  }
+  throw error;
+}
+```
+
+`ExasolPool` rejects the query with the same error.
+
 ### Connecting to a Cluster With Multiple Hosts
 
 The `host` property accepts an Exasol connection string, using the same syntax as the other Exasol drivers:

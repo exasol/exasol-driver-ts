@@ -19,6 +19,8 @@ import {
   newSocketClosedError,
   newSocketError,
   newUntrustedServerCertificateError,
+  LoginError,
+  newMissingExceptionError,
   newSqlError,
 } from './errors/errors';
 import { DEFAULT_FETCH_SIZE_BYTES, fetchData } from './fetch';
@@ -256,8 +258,11 @@ export class BaseExasolDriver implements IExasolClient {
         })
         .then((data) => {
           if (data.status !== 'ok') {
+            // [impl->dsn~runtime-login-error~1]
+            const error = toLoginError(data);
+            this.logger.debug('[SQLClient] Login failed', error);
             this.discardConnection(connection);
-            reject(data.exception);
+            reject(error);
             return;
           }
           if (this.closed) {
@@ -271,6 +276,7 @@ export class BaseExasolDriver implements IExasolClient {
           resolve();
         })
         .catch((err) => {
+          this.logger.debug('[SQLClient] Connecting failed', err);
           this.discardConnection(connection);
           reject(err);
         });
@@ -805,9 +811,9 @@ export class BaseExasolDriver implements IExasolClient {
       protocolVersion: this.config.apiVersion,
     }).then((response) => {
 
-      if (response.status == 'error') {
-        const errorString: string = this.buildConnectionError(response);
-        throw new Error(errorString);
+      if (response.status !== 'ok') {
+        // [impl->dsn~runtime-login-error~1]
+        throw toLoginError(response);
       }
 
       const n = new forge.jsbn.BigInteger(response.responseData.publicKeyModulus, 16);
@@ -824,20 +830,15 @@ export class BaseExasolDriver implements IExasolClient {
     });
   }
 
-  private buildConnectionError(response: SQLResponse<PublicKeyResponse>) {
-    let errorString: string = "Error sending 'login' command: ";
-    if (response.exception?.text && response.exception.sqlCode) {
-      errorString += response.exception.text + 'sqlCode: ' + response.exception.sqlCode;
-    }
-    this.logger.error(errorString);
-    return errorString;
-  }
-
   private async loginTokenAuth() {
     return this.sendCommand({
       command: 'loginToken',
       protocolVersion: this.config.apiVersion,
-    }).then(() => {
+    }).then((response) => {
+      if (response.status !== 'ok') {
+        // [impl->dsn~runtime-login-error~1]
+        throw toLoginError(response);
+      }
       const command: OIDCSQLCommand = createLoginOptions(this.config);
 
       if (this.config.refreshToken) {
@@ -849,6 +850,14 @@ export class BaseExasolDriver implements IExasolClient {
       return this.sendCommand(command);
     });
   }
+}
+
+/**
+ * Error for a rejected login. `Connection` already rejects error responses without exception details with
+ * `E-EDJS-27`; the fallback only keeps `undefined` from becoming the rejection value.
+ */
+function toLoginError(response: SQLResponse<unknown>): Error {
+  return response.exception ? new LoginError(response.exception) : newMissingExceptionError();
 }
 
 /** Browser-compatible driver core without Node.js local file operations. */

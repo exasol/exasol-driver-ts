@@ -1,11 +1,34 @@
 import { TextDecoder as NodeTextDecoder } from 'util';
-import { ErrInvalidValuesCount, newMalformedWebsocketResponseError, newSocketClosedError, newSocketError } from './errors';
+import { ExaError } from './error-reporting';
+import { ErrInvalidValuesCount, LoginError, newMalformedWebsocketResponseError, newMissingExceptionError, newSocketClosedError, newSocketError } from './errors';
 
 describe('errors (Node)', () => {
   beforeAll(() => {
     if (!globalThis.TextDecoder) {
       Object.defineProperty(globalThis, 'TextDecoder', { value: NodeTextDecoder });
     }
+  });
+
+  describe('LoginError', () => {
+    it('is an ExaError with the SQL code and text of the exception', () => {
+      const error = new LoginError({ sqlCode: '08004', text: 'authentication failed' });
+      expect(error).toBeInstanceOf(ExaError);
+      expect(error).toBeInstanceOf(LoginError);
+      expect(error).toMatchObject({
+        name: 'ExaError',
+        message: "E-EDJS-51: Login failed: code: '08004', message: 'authentication failed'",
+        sqlCode: '08004',
+        text: 'authentication failed',
+      });
+    });
+  });
+
+  describe('newMissingExceptionError', () => {
+    it('creates a new error for every failure', () => {
+      const error = newMissingExceptionError();
+      expect(error.message).toBe('E-EDJS-27: Received error response with missing exception details.');
+      expect(newMissingExceptionError()).not.toBe(error);
+    });
   });
 
   describe('newSocketError', () => {

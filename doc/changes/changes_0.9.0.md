@@ -33,6 +33,7 @@ The WebSocket factory now receives a second argument `{ rejectUnauthorized }`, w
 * #134: Fixed `Statement.execute()` not fetching all rows of a result set and leaving its result-set handle open
 * #135: Fixed `resultSetMaxRows` being ignored for rows in the execute response, and `0` not meaning no limit
 * #131: Fixed `prepare()` failing with a `TypeError` for SQL errors and statements without parameters, and leaving the driver unusable
+* #129: Fixed `connect()` rejecting with a plain object instead of a `LoginError` (`E-EDJS-51`) when the login fails
 
 ## Security
 

@@ -1,6 +1,7 @@
 import { WebSocket } from 'ws';
 import { ExaWebsocket, ReadyState } from './connection';
 import { createMockWebsocketFactory, MockCertificate, MockExaWebSocket, MockWebsocketFactory, MultiHostMockWebsocketFactory } from './mock-socket';
+import { LoginError } from './errors/errors';
 import { ILogger } from './logger/logger';
 import { NodeExasolDriver as ExasolDriver } from './node-sql-client';
 import { NodeExasolPool } from './node-sql-pool';
@@ -56,6 +57,65 @@ describe('sqlClient', () => {
       }
 
       expect(mockSocketFactory.mockSocket.closed).toBe(true);
+    });
+
+    // [utest->dsn~runtime-login-error~1]
+    it('rejects with an error that keeps the SQL code and text when the token login fails', async () => {
+      const factory = new MultiHostMockWebsocketFactory({}, 'open');
+      driver = new ExasolDriver(factory.factory, { accessToken: 'rejected-token', host: 'exasol1' });
+
+      const error = await driver.connect().catch((e: unknown) => e);
+
+      expect(error).toBeInstanceOf(LoginError);
+      expect(error).toMatchObject({
+        name: 'ExaError',
+        message: "E-EDJS-51: Login failed: code: '08004', message: 'authentication failed'",
+        sqlCode: '08004',
+        text: 'authentication failed',
+      });
+    });
+
+    // [utest->dsn~runtime-login-error~1]
+    it('rejects with an error when the basic authentication login command fails', async () => {
+      driver = new ExasolDriver(mockSocketFactory.factory, { user: 'sys', password: 'wrong' });
+      mockSocketFactory.mockSocket.respondTo('login', {
+        status: 'error',
+        exception: { sqlCode: '08004', text: 'Connection exception - authentication failed.' },
+      });
+      const connectPromise = driver.connect();
+      mockSocketFactory.mockSocket.simulateOpen();
+
+      await expect(connectPromise).rejects.toMatchObject({
+        message: "E-EDJS-51: Login failed: code: '08004', message: 'Connection exception - authentication failed.'",
+        sqlCode: '08004',
+        text: 'Connection exception - authentication failed.',
+      });
+      expect(mockSocketFactory.mockSocket.closed).toBe(true);
+    });
+
+    // [utest->dsn~runtime-login-error~1]
+    it('rejects with an error without sending the token when the loginToken command fails', async () => {
+      mockSocketFactory.mockSocket.respondTo('loginToken', {
+        status: 'error',
+        exception: { sqlCode: '08004', text: 'Connection exception - Error occurred during login.' },
+      });
+      const connectPromise = driver.connect();
+      mockSocketFactory.mockSocket.simulateOpen();
+
+      await expect(connectPromise).rejects.toThrow(
+        new LoginError({ sqlCode: '08004', text: 'Connection exception - Error occurred during login.' }),
+      );
+      expect(mockSocketFactory.mockSocket.sentCommands).not.toContainEqual(expect.objectContaining({ accessToken: 'access-token' }));
+      expect(mockSocketFactory.mockSocket.closed).toBe(true);
+    });
+
+    // [utest->dsn~runtime-login-error~1]
+    it('rejects with E-EDJS-27 when the login response has no exception details', async () => {
+      mockSocketFactory.mockSocket.respondTo('loginToken', { status: 'error' });
+      const connectPromise = driver.connect();
+      mockSocketFactory.mockSocket.simulateOpen();
+
+      await expect(connectPromise).rejects.toThrow('E-EDJS-27: Received error response with missing exception details.');
     });
 
     // [utest->dsn~runtime-login-metadata~1]
@@ -670,7 +730,7 @@ describe('sqlClient', () => {
       const factory = new MultiHostMockWebsocketFactory({}, 'open');
       driver = new ExasolDriver(factory.factory, { accessToken: 'rejected-token', host: 'exasol1' });
 
-      await expect(driver.connect()).rejects.toEqual({ sqlCode: '08004', text: 'authentication failed' });
+      await expect(driver.connect()).rejects.toThrow("E-EDJS-51: Login failed: code: '08004', message: 'authentication failed'");
 
       expect(factory.sockets[0].closed).toBe(true);
       await expect(driver.cancel()).rejects.toThrow('E-EDJS-1: Invalid connection.');

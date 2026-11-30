@@ -1,5 +1,5 @@
 import { SQLException } from '../types';
-import { ExaErrorBuilder } from './error-reporting';
+import { ExaError, ExaErrorBuilder } from './error-reporting';
 
 export const ErrInvalidConn = new ExaErrorBuilder('E-EDJS-1').message('Invalid connection.').error();
 export const ErrNotConnected = new ExaErrorBuilder('E-EDJS-19').message('Not connected.').error();
@@ -65,8 +65,30 @@ export const newSqlError = (exception: SQLException) => {
   return new ExaErrorBuilder('E-EDJS-25').message('SQL error: code: {{code}}, message: {{message}}', exception.sqlCode, exception.text).error();
 }
 
+/** Error for a login that Exasol rejected (`E-EDJS-51`). Keeps the SQL code and error text of the server. */
+export class LoginError extends ExaError implements SQLException {
+  public readonly sqlCode: string;
+  public readonly text: string;
+
+  constructor(exception: SQLException) {
+    super(
+      new ExaErrorBuilder('E-EDJS-51')
+        .message('Login failed: code: {{code}}, message: {{message}}', exception.sqlCode, exception.text)
+        .toString(),
+    );
+    this.sqlCode = exception.sqlCode;
+    this.text = exception.text;
+  }
+}
+
 export const GeneralSqlError = new ExaErrorBuilder('E-EDJS-26').message("Query failed with status 'error'.").error();
-export const MissingExceptionError = new ExaErrorBuilder('E-EDJS-27').message("Received error response with missing exception details.").error();
+export const newMissingExceptionError = () =>
+  new ExaErrorBuilder('E-EDJS-27').message('Received error response with missing exception details.').error();
+/**
+ * @deprecated The driver creates a new error per failure with {@link newMissingExceptionError} and no longer rejects
+ * with this instance, so identity checks against it never match. Check for the code `E-EDJS-27` in the message instead.
+ */
+export const MissingExceptionError = newMissingExceptionError();
 
 export const newInvalidReturnValueResultSet = new ExaErrorBuilder('E-EDJS-10')
   .message('Invalid result type.')
