@@ -1,4 +1,4 @@
-# Exasol Driver ts 0.9.0, released 2026-??-??
+# Exasol Driver ts 0.9.0, released 2026-11-30
 
 Code name: Connection Strings with Failover and Certificate Fingerprints
 
