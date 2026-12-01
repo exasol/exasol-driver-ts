@@ -1,10 +1,13 @@
 # Exasol Driver ts 0.10.0, released 2026-??-??
 
-Code name:
+Code name: Replace node-forge
 
 ## Summary
 
-Replace node-forge with node-rsa and selfsigned.
+This release replaces `node-forge` with `node-rsa` (login password encryption) and `selfsigned`
+(ad-hoc TLS certificates for local file import/export). Certificate generation is now asynchronous
+and abort-aware. The Node.js entry point now requires Node.js 20.19 or later.
+
 
 ## Features
 
