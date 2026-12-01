@@ -61,4 +61,37 @@ describe('parquet-file-import', () => {
 
     await expect(importPromise).rejects.toThrow('E-EDJS-37: The Parquet import was aborted.');
   });
+
+  // [utest->dsn~runtime-parquet-import-cancellation~1]
+  it('cancels SQL and destroys the stream and tunnel sockets after streaming starts', async () => {
+    const controller = new AbortController();
+    const unencryptedSocket = { destroy: jest.fn() };
+    const secureSocket = { destroy: jest.fn() };
+    const fileStream = { destroy: jest.fn() };
+    const cancelSql = jest.fn().mockResolvedValue(undefined);
+    let streamingStarted!: () => void;
+    const started = new Promise<void>((resolve) => { streamingStarted = resolve; });
+
+    mockedCreateTunnel.mockResolvedValue({ socket: unencryptedSocket as never, internalAddress: { host: '127.0.0.1', port: 8563 } });
+    mockedGenerateAdHocCertificate.mockResolvedValue({ key: 'key', cert: 'cert', fingerprint: 'fingerprint' });
+    mockedWrapWithTls.mockReturnValue(secureSocket as never);
+    mockedServeFileRequests.mockImplementation((_socket, _filePath, _sqlPromise, options) => {
+      options?.onFileStream?.(fileStream as never);
+      streamingStarted();
+      return new Promise(() => undefined);
+    });
+
+    const importPromise = importParquetFile({
+      tunnelAddress: async () => ({ host: 'localhost', port: 8563 }), tableName: 'TEST_TABLE', filePath: 'README.md',
+      executeSql: jest.fn(() => new Promise(() => undefined)), cancelSql, options: { signal: controller.signal },
+    });
+    await started;
+    controller.abort();
+
+    await expect(importPromise).rejects.toMatchObject({ name: 'AbortError', message: 'E-EDJS-37: The Parquet import was aborted.' });
+    expect(cancelSql).toHaveBeenCalledTimes(1);
+    expect(fileStream.destroy).toHaveBeenCalled();
+    expect(secureSocket.destroy).toHaveBeenCalled();
+    expect(unencryptedSocket.destroy).toHaveBeenCalled();
+  });
 });

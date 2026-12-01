@@ -25,7 +25,7 @@ This supports the documented browser and Node.js usage model and avoids forcing 
 
 Covers:
 - `constr~injectable-websocket-implementation~1`
-- `constr~browser-and-nodejs-runtime-support~1`
+- `constr~browser-and-nodejs-runtime-support~2`
 
 Tags: runtime, portability
 
@@ -193,7 +193,7 @@ Rationale:
 The driver and pool expose the same behavior in both runtimes. Keeping shared behavior in one scenario definition prevents one suite from silently losing coverage when the other gains a regression case. Runtime-specific checks remain local, including Node.js TLS certificate validation and the browser's native `WebSocket` and `wss` assertion.
 
 Covers:
-- `constr~browser-and-nodejs-runtime-support~1`
+- `constr~browser-and-nodejs-runtime-support~2`
 
 Needs: impl, itest
 

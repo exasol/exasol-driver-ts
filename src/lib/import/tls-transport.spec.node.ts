@@ -3,7 +3,7 @@ import * as tls from 'node:tls';
 import { PassThrough } from 'node:stream';
 import { generateAdHocCertificate, wrapWithTls } from './tls-transport';
 
-// [utest->dsn~runtime-csv-import-file-stream~1]
+// [utest->dsn~runtime-ad-hoc-tunnel-tls-certificate~1]
 describe('tls-transport', () => {
   describe('generateAdHocCertificate', () => {
     it('generates a self-signed 2048-bit RSA certificate and its SPKI fingerprint', async () => {

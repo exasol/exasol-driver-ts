@@ -1,9 +1,9 @@
-import { createHash, X509Certificate } from 'node:crypto';
+import { createHash, createPublicKey } from 'node:crypto';
 import * as net from 'node:net';
 import * as tls from 'node:tls';
 import selfsigned from 'selfsigned';
 
-// [impl->dsn~runtime-csv-import-file-stream~1]
+// [impl->dsn~runtime-ad-hoc-tunnel-tls-certificate~1]
 export interface AdHocCertificate {
   key: string;
   cert: string;
@@ -21,7 +21,7 @@ export async function generateAdHocCertificate(): Promise<AdHocCertificate> {
     notBeforeDate,
     notAfterDate,
   });
-  const publicKeyDer = new X509Certificate(result.cert).publicKey.export({ type: 'spki', format: 'der' });
+  const publicKeyDer = createPublicKey(result.public).export({ type: 'spki', format: 'der' });
   const fingerprint = `sha256//${createHash('sha256').update(publicKeyDer).digest('base64')}`;
   return { key: result.private, cert: result.cert, fingerprint };
 }

@@ -93,6 +93,21 @@ describe('csv-file-export', () => {
       await expect(readFile(destination)).rejects.toMatchObject({ code: 'ENOENT' });
     });
 
+    it('does not start SQL when the signal aborts after certificate generation resolves', async () => {
+      const controller = new AbortController();
+      mockedGenerateAdHocCertificate.mockImplementation(() => {
+        const certificate = Promise.resolve({ key: 'key', cert: 'cert', fingerprint: 'fingerprint' });
+        void certificate.then(() => queueMicrotask(() => controller.abort()));
+        return certificate;
+      });
+
+      await expect(exportFile({ options: { signal: controller.signal } })).rejects.toMatchObject({ name: 'AbortError' });
+
+      expect(mockedWrapWithTls).not.toHaveBeenCalled();
+      expect(executeSql).not.toHaveBeenCalled();
+      await expect(readFile(destination)).rejects.toMatchObject({ code: 'ENOENT' });
+    });
+
     it('rejects a pre-aborted export without creating its destination or opening a tunnel', async () => {
       const controller = new AbortController();
       controller.abort();

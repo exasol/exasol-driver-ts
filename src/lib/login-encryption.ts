@@ -1,8 +1,11 @@
 import { NodeRSA } from 'node-rsa';
 
 function hexToBytes(hex: string): Uint8Array {
+  if (!/^[0-9a-fA-F]*$/.test(hex)) {
+    throw new Error('Invalid hexadecimal RSA key component');
+  }
   const padded = hex.length % 2 === 0 ? hex : `0${hex}`;
-  return Uint8Array.from(padded.match(/.{2}/g)?.map((byte) => Number.parseInt(byte, 16)) ?? []);
+  return Uint8Array.from(padded.match(/.{2}/g) ?? [], (byte) => Number.parseInt(byte, 16));
 }
 
 /** Encrypts password bytes in the format expected by Exasol's basic-auth login. */

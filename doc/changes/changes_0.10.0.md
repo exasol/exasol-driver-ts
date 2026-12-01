@@ -6,7 +6,7 @@ Code name: Replace node-forge
 
 This release replaces `node-forge` with `node-rsa` (login password encryption) and `selfsigned`
 (ad-hoc TLS certificates for local file import/export). Certificate generation is now asynchronous
-and abort-aware. The Node.js entry point now requires Node.js 20.19 or later.
+and abort-aware. The Node.js entry point now requires Node.js 22 or later.
 
 
 ## Features

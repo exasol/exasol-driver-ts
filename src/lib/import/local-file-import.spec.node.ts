@@ -93,4 +93,28 @@ describe('local-file-import', () => {
     expect(executeSql).not.toHaveBeenCalled();
     expect(mockedWrapWithTls).not.toHaveBeenCalled();
   });
+
+  // [utest->dsn~runtime-csv-import-cancellation~1]
+  it('does not start SQL when the signal aborts after certificate generation resolves', async () => {
+    const controller = new AbortController();
+    const executeSql = jest.fn();
+    const socket = { destroy: jest.fn() };
+    mockedCreateTunnel.mockResolvedValue({ socket: socket as never, internalAddress: { host: '127.0.0.1', port: 8563 } });
+    mockedGenerateAdHocCertificate.mockImplementation(() => {
+      const certificate = Promise.resolve({ key: 'key', cert: 'cert', fingerprint: 'fingerprint' });
+      void certificate.then(() => queueMicrotask(() => controller.abort()));
+      return certificate;
+    });
+
+    await expect(importLocalFile({
+      tunnelAddress: async () => ({ host: 'localhost', port: 8563 }),
+      filePath: 'README.md', executeSql, buildImportSql: jest.fn(),
+      options: { signal: controller.signal },
+      newAbortedError: () => new DOMException('aborted', 'AbortError'),
+    })).rejects.toMatchObject({ name: 'AbortError' });
+
+    expect(socket.destroy).toHaveBeenCalled();
+    expect(mockedWrapWithTls).not.toHaveBeenCalled();
+    expect(executeSql).not.toHaveBeenCalled();
+  });
 });

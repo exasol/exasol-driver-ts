@@ -66,6 +66,7 @@ export async function importLocalFile({
     throwIfAborted(options?.signal, newAbortedError);
 
     const cert = await Promise.race([generateAdHocCertificate(), abortPromise]);
+    throwIfAborted(options?.signal, newAbortedError);
     secureSocket = wrapWithTls(unencryptedSocket, cert.key, cert.cert);
     queryStarted = true;
     const sqlPromise = executeSql(buildImportSql(tunnel.internalAddress, cert.fingerprint));

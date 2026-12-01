@@ -1,6 +1,6 @@
 import { TextDecoder, TextEncoder } from 'node:util';
 
-// Node.js 22 does not yet provide the explicit resource-management symbols.
+// Provide the explicit resource-management symbol when the runtime lacks it.
 // TypeScript's `await using` helper requires this symbol at runtime.
 if (Symbol.asyncDispose === undefined) {
   Object.defineProperty(Symbol, 'asyncDispose', {

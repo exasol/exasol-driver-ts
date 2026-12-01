@@ -1391,7 +1391,10 @@ describe('sqlClient', () => {
       mockSocketFactory.mockSocket.simulateOpen();
       await connectPromise;
 
-      await expect(driver.importFromCsvFile('targetTable', 'README.md')).rejects.toThrow("E-EDJS-12: Failed to establish tunnel connection to Exasol at 'localhost':'8563':");
+      // The socket error reason varies across Node.js versions and host networking setups.
+      await expect(driver.importFromCsvFile('targetTable', 'README.md')).rejects.toThrow(
+        /^E-EDJS-12: Failed to establish tunnel connection to Exasol at 'localhost':'8563': '.*'\.$/,
+      );
     });
   });
 

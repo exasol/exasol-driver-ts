@@ -20,4 +20,13 @@ describe('login encryption', () => {
     expect(ciphertext).toMatch(/^[A-Za-z0-9+/]+={0,2}$/);
     expect(hex(key.decrypt(ciphertext, 'buffer') as Uint8Array)).toBe(expectedHex);
   });
+
+  it.each([
+    ['modulus', 'zz', exponent],
+    ['exponent', modulus, '0z'],
+  ])('rejects invalid hexadecimal in the %s', (_component, invalidModulus, invalidExponent) => {
+    expect(() => encryptPassword('password', invalidModulus, invalidExponent)).toThrow(
+      'Invalid hexadecimal RSA key component',
+    );
+  });
 });

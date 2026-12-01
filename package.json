@@ -92,7 +92,7 @@
   "keywords": [],
   "license": "MIT",
   "engines": {
-    "node": ">=20.19.0"
+    "node": ">=22"
   },
   "bugs": {
     "url": "https://github.com/exasol/exasol-driver-ts/issues"

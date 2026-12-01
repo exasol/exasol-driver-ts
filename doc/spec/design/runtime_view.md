@@ -396,7 +396,7 @@ Needs: impl, utest, itest
 
 Covers:
 - `scn~browser-connection-uses-native-websocket~2`
-- `constr~browser-and-nodejs-runtime-support~1`
+- `constr~browser-and-nodejs-runtime-support~2`
 - `constr~injectable-websocket-implementation~1`
 
 Needs: impl, utest, itest
@@ -410,7 +410,7 @@ Needs: impl, utest, itest
 
 Covers:
 - `scn~node-connection-uses-injected-websocket~2`
-- `constr~browser-and-nodejs-runtime-support~1`
+- `constr~browser-and-nodejs-runtime-support~2`
 - `constr~injectable-websocket-implementation~1`
 
 Needs: impl, itest
@@ -497,6 +497,23 @@ Covers:
 
 Needs: impl, utest, itest
 
+## Local File Tunnel TLS
+
+### Ad Hoc Tunnel TLS Certificate
+`dsn~runtime-ad-hoc-tunnel-tls-certificate~1`
+
+**Given** a Node.js CSV import, Parquet import, or CSV export using an Exasol tunnel
+**When** the driver prepares the tunnel for file transfer
+**Then** it asynchronously generates a self-signed 2048-bit RSA certificate with SHA-256 using `selfsigned`, computes the `sha256//` fingerprint as the base64 SHA-256 hash of the public key's SubjectPublicKeyInfo DER, wraps the tunnel socket with TLS, and passes the fingerprint in the transfer SQL
+
+Covers:
+- `scn~csv-import-succeeds~1`
+- `scn~parquet-import-succeeds~1`
+- `scn~csv-export-table-succeeds~1`
+- `scn~csv-export-query-succeeds~1`
+
+Needs: impl, utest
+
 ## CSV Import
 
 ### CSV Import File Readability Check
@@ -530,7 +547,7 @@ Needs: impl, itest
 
 **Given** a Node.js driver, readable local CSV file, and target table
 **When** `importFromCsvFile()` is called
-**Then** the driver creates an Exasol tunnel, asynchronously generates a self-signed 2048-bit RSA certificate with SHA-256 using `selfsigned`, wraps the tunnel with TLS, executes `IMPORT INTO ... FROM CSV` with `sha256//` plus the base64 SHA-256 hash of the certificate's SubjectPublicKeyInfo DER, waits for Exasol's HTTP request, streams the file using chunked HTTP response data, destroys the secure socket, and returns the import row count
+**Then** the driver creates an Exasol tunnel, secures it with the [ad hoc tunnel TLS certificate](#ad-hoc-tunnel-tls-certificate), executes `IMPORT INTO ... FROM CSV` with its fingerprint, waits for Exasol's HTTP request, streams the file using chunked HTTP response data, destroys the secure socket, and returns the import row count
 
 Covers:
 - `scn~csv-import-succeeds~1`
@@ -582,7 +599,7 @@ Needs: impl, utest
 
 **Given** a Node.js driver connected to Exasol 2025.1.9 or later, a readable local Parquet file, and a target table
 **When** `importFromParquetFile()` is called
-**Then** the driver creates an Exasol tunnel, wraps it with TLS, executes `IMPORT INTO ... FROM PARQUET` with `MaxConcurrentReads=1`, serves Exasol's sequential HTTP `HEAD` and byte-range `GET` requests with file-size and range-aware responses, destroys the secure socket, and returns the import row count
+**Then** the driver creates an Exasol tunnel, secures it with the [ad hoc tunnel TLS certificate](#ad-hoc-tunnel-tls-certificate), executes `IMPORT INTO ... FROM PARQUET` with its fingerprint and `MaxConcurrentReads=1`, serves Exasol's sequential HTTP `HEAD` and byte-range `GET` requests with file-size and range-aware responses, destroys the secure socket, and returns the import row count
 
 Evidence: [Exasol changelog 28781](https://docs.exasol.com/db/latest/changelogs/28781.htm) introduced HTTP/HTTPS Parquet imports in Exasol 2025.1.9, which the local-file tunnel requires.
 
@@ -636,7 +653,7 @@ Needs: impl, utest, itest
 
 **Given** a Node.js driver, an Exasol table or parenthesized `SELECT` query, and a new local CSV destination
 **When** `exportToCsvFile()` is called
-**Then** the driver creates an Exasol tunnel, wraps it with TLS, executes `EXPORT <source> INTO CSV`, streams Exasol's content-length-delimited or chunked HTTP request body into the file, destroys the tunnel sockets, and returns the export row count
+**Then** the driver creates an Exasol tunnel, secures it with the [ad hoc tunnel TLS certificate](#ad-hoc-tunnel-tls-certificate), executes `EXPORT <source> INTO CSV` with its fingerprint, streams Exasol's content-length-delimited or chunked HTTP request body into the file, destroys the tunnel sockets, and returns the export row count
 
 Covers:
 - `scn~csv-export-table-succeeds~1`
