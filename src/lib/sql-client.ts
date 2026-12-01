@@ -1,5 +1,3 @@
-import forge from 'node-forge';
-
 import { Attributes, Commands, CommandsNoResult, OIDCSQLCommand, SQLBatchCommand, SQLSingleCommand } from './commands';
 import { Connection, ConnectionAddress, ExaWebsocket } from './connection';
 import {
@@ -26,6 +24,7 @@ import {
 import { DEFAULT_FETCH_SIZE_BYTES, fetchData } from './fetch';
 import { ILogger, Logger, LogLevel } from './logger/logger';
 import { createLoginOptions } from './login-options';
+import { encryptPassword } from './login-encryption';
 import { ConnectionPool } from './pool/pool';
 import { QueryResult } from './query-result';
 import { CetCancelFunction, IExasolClient, IStatement } from './sql-client.interface';
@@ -816,15 +815,15 @@ export class BaseExasolDriver implements IExasolClient {
         throw toLoginError(response);
       }
 
-      const n = new forge.jsbn.BigInteger(response.responseData.publicKeyModulus, 16);
-      const e = new forge.jsbn.BigInteger(response.responseData.publicKeyExponent, 16);
-
-      const pubKey = forge.pki.rsa.setPublicKey(n, e);
-      const password = pubKey.encrypt(this.config.password ?? '');
+      const password = encryptPassword(
+        this.config.password ?? '',
+        response.responseData.publicKeyModulus,
+        response.responseData.publicKeyExponent,
+      );
 
       return this.sendCommand({
         username: this.config.user ?? '',
-        password: forge.util.encode64(password),
+        password,
         ...createLoginOptions(this.config),
       });
     });

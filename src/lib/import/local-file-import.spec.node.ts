@@ -28,7 +28,7 @@ describe('local-file-import', () => {
       socket: unencryptedSocket as never,
       internalAddress: { host: '127.0.0.1', port: 8563 },
     });
-    mockedGenerateAdHocCertificate.mockReturnValue({ key: {} as never, cert: {} as never, fingerprint: 'fingerprint' });
+    mockedGenerateAdHocCertificate.mockResolvedValue({ key: 'key', cert: 'cert', fingerprint: 'fingerprint' });
     mockedWrapWithTls.mockReturnValue(secureSocket as never);
     mockedServeFileRequests.mockResolvedValue(3);
 
@@ -62,5 +62,59 @@ describe('local-file-import', () => {
     })).rejects.toThrow('aborted');
 
     expect(mockedCreateTunnel).not.toHaveBeenCalled();
+  });
+
+  // [utest->dsn~runtime-csv-import-cancellation~1]
+  it('aborts during certificate generation and closes the tunnel without starting SQL', async () => {
+    const controller = new AbortController();
+    const socket = { destroy: jest.fn() };
+    const executeSql = jest.fn();
+    let generating!: () => void;
+    const generationStarted = new Promise<void>((resolve) => { generating = resolve; });
+    mockedCreateTunnel.mockResolvedValue({ socket: socket as never, internalAddress: { host: '127.0.0.1', port: 8563 } });
+    mockedGenerateAdHocCertificate.mockImplementation(() => {
+      generating();
+      return new Promise(() => undefined);
+    });
+
+    const importPromise = importLocalFile({
+      tunnelAddress: async () => ({ host: 'localhost', port: 8563 }),
+      filePath: 'README.md',
+      executeSql,
+      buildImportSql: jest.fn(),
+      options: { signal: controller.signal },
+      newAbortedError: () => new DOMException('aborted', 'AbortError'),
+    });
+    await generationStarted;
+    controller.abort();
+
+    await expect(importPromise).rejects.toMatchObject({ name: 'AbortError' });
+    expect(socket.destroy).toHaveBeenCalled();
+    expect(executeSql).not.toHaveBeenCalled();
+    expect(mockedWrapWithTls).not.toHaveBeenCalled();
+  });
+
+  // [utest->dsn~runtime-csv-import-cancellation~1]
+  it('does not start SQL when the signal aborts after certificate generation resolves', async () => {
+    const controller = new AbortController();
+    const executeSql = jest.fn();
+    const socket = { destroy: jest.fn() };
+    mockedCreateTunnel.mockResolvedValue({ socket: socket as never, internalAddress: { host: '127.0.0.1', port: 8563 } });
+    mockedGenerateAdHocCertificate.mockImplementation(() => {
+      const certificate = Promise.resolve({ key: 'key', cert: 'cert', fingerprint: 'fingerprint' });
+      void certificate.then(() => queueMicrotask(() => controller.abort()));
+      return certificate;
+    });
+
+    await expect(importLocalFile({
+      tunnelAddress: async () => ({ host: 'localhost', port: 8563 }),
+      filePath: 'README.md', executeSql, buildImportSql: jest.fn(),
+      options: { signal: controller.signal },
+      newAbortedError: () => new DOMException('aborted', 'AbortError'),
+    })).rejects.toMatchObject({ name: 'AbortError' });
+
+    expect(socket.destroy).toHaveBeenCalled();
+    expect(mockedWrapWithTls).not.toHaveBeenCalled();
+    expect(executeSql).not.toHaveBeenCalled();
   });
 });

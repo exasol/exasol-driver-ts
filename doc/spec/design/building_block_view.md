@@ -131,7 +131,7 @@ Rollup builds distinct Node.js and browser entry points into CommonJS, ES module
 
 Covers:
 - `constr~typescript-library-package~1`
-- `constr~browser-and-nodejs-runtime-support~1`
+- `constr~browser-and-nodejs-runtime-support~2`
 - `constr~github-and-npm-distribution~1`
 
 ## Open Issues
