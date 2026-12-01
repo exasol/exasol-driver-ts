@@ -89,7 +89,7 @@ class ExportOperation {
     const tunnel = await Promise.race([createTunnel(host, port, this.parameters.options.signal), this.abortPromise]);
     this.unencryptedSocket = tunnel.socket;
     throwIfAborted(this.parameters.options.signal);
-    const certificate = generateAdHocCertificate();
+    const certificate = await Promise.race([generateAdHocCertificate(), this.abortPromise]);
     this.secureSocket = wrapWithTls(this.unencryptedSocket, certificate.key, certificate.cert);
     const exportSql = buildCsvExportSql(
       this.parameters.source, tunnel.internalAddress, certificate.fingerprint, this.parameters.csvOptions, this.absoluteFilePath,

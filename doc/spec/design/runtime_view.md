@@ -13,7 +13,7 @@ The connection, login, command, result, fetch, and cancellation flows are based 
 
 **Given** a driver configured with user, password, host, port, and WebSocket factory
 **When** `connect()` is called
-**Then** the driver builds the WebSocket URL, creates a `Connection`, sends a login command, encrypts the password with the returned public key, sends login metadata and session attributes, enables compression if configured, and resolves the connection promise
+**Then** the driver builds the WebSocket URL, creates a `Connection`, sends a login command, imports the returned hexadecimal RSA modulus and exponent into `node-rsa`, encrypts the password bytes with PKCS#1 v1.5 padding, sends the base64 ciphertext with login metadata and session attributes, enables compression if configured, and resolves the connection promise
 
 Covers:
 - `scn~connect-with-basic-authentication~1`
@@ -21,7 +21,7 @@ Covers:
 - `scn~session-attributes-sent-during-login~1`
 - `constr~exasol-websocket-sql-protocol~1`
 
-Needs: impl, itest
+Needs: impl, utest, itest
 
 ### Login Metadata
 `dsn~runtime-login-metadata~1`
@@ -530,7 +530,7 @@ Needs: impl, itest
 
 **Given** a Node.js driver, readable local CSV file, and target table
 **When** `importFromCsvFile()` is called
-**Then** the driver creates an Exasol tunnel, wraps it with TLS, executes `IMPORT INTO ... FROM CSV`, waits for Exasol's HTTP request, streams the file using chunked HTTP response data, destroys the secure socket, and returns the import row count
+**Then** the driver creates an Exasol tunnel, asynchronously generates a self-signed 2048-bit RSA certificate with SHA-256 using `selfsigned`, wraps the tunnel with TLS, executes `IMPORT INTO ... FROM CSV` with `sha256//` plus the base64 SHA-256 hash of the certificate's SubjectPublicKeyInfo DER, waits for Exasol's HTTP request, streams the file using chunked HTTP response data, destroys the secure socket, and returns the import row count
 
 Covers:
 - `scn~csv-import-succeeds~1`

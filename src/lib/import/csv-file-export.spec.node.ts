@@ -36,7 +36,7 @@ describe('csv-file-export', () => {
       socket: { destroy: jest.fn() } as never,
       internalAddress: { host: '127.0.0.1', port: 8563 },
     });
-    mockedGenerateAdHocCertificate.mockReturnValue({ key: {} as never, cert: {} as never, fingerprint: 'fingerprint' });
+    mockedGenerateAdHocCertificate.mockResolvedValue({ key: 'key', cert: 'cert', fingerprint: 'fingerprint' });
     mockedWrapWithTls.mockReturnValue({
       destroy: jest.fn(),
       write: jest.fn((_data: string, callback: (error?: Error | null) => void) => callback(null)),
@@ -71,6 +71,28 @@ describe('csv-file-export', () => {
 
   // [utest->dsn~runtime-csv-export-cancellation~1]
   describe('cancellation', () => {
+    it('aborts during certificate generation and removes the destination without starting SQL', async () => {
+      const controller = new AbortController();
+      const socket = { destroy: jest.fn() };
+      let generating!: () => void;
+      const generationStarted = new Promise<void>((resolve) => { generating = resolve; });
+      mockedCreateTunnel.mockResolvedValue({ socket: socket as never, internalAddress: { host: '127.0.0.1', port: 8563 } });
+      mockedGenerateAdHocCertificate.mockImplementation(() => {
+        generating();
+        return new Promise(() => undefined);
+      });
+
+      const exportPromise = exportFile({ options: { signal: controller.signal } });
+      await generationStarted;
+      controller.abort();
+
+      await expect(exportPromise).rejects.toMatchObject({ name: 'AbortError' });
+      expect(socket.destroy).toHaveBeenCalled();
+      expect(executeSql).not.toHaveBeenCalled();
+      expect(mockedWrapWithTls).not.toHaveBeenCalled();
+      await expect(readFile(destination)).rejects.toMatchObject({ code: 'ENOENT' });
+    });
+
     it('rejects a pre-aborted export without creating its destination or opening a tunnel', async () => {
       const controller = new AbortController();
       controller.abort();

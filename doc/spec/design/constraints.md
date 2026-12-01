@@ -18,7 +18,7 @@ Needs: dsn
 ### Browser and Node.js Runtime Support
 `constr~browser-and-nodejs-runtime-support~1`
 
-The system must run in browser and Node.js runtimes for the core driver and pool features.
+The system must run in browser and Node.js runtimes for the core driver and pool features. The Node.js entry point requires Node.js 20.19 or later.
 
 Rationale:
 
@@ -113,5 +113,4 @@ Needs: dsn
 
 ## Open Issues
 
-* The minimum supported Node.js version is not documented.
 * Supported browser versions are not documented.

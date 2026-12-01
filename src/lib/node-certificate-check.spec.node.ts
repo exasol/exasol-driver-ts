@@ -1,4 +1,3 @@
-import forge from 'node-forge';
 import { X509Certificate } from 'node:crypto';
 import { createServer, Server } from 'node:https';
 import { AddressInfo } from 'node:net';
@@ -26,10 +25,9 @@ describe('server certificate check with ws', () => {
     new NodeExasolDriver(wsFactory, { host, user: 'sys', password: 'exasol', connectTimeout: 1000, ...config });
 
   beforeAll(async () => {
-    const { key, cert } = generateAdHocCertificate();
-    const certPem = forge.pki.certificateToPem(cert);
-    fingerprint = normalizeFingerprint(new X509Certificate(certPem).fingerprint256);
-    server = createServer({ key: forge.pki.privateKeyToPem(key), cert: certPem });
+    const { key, cert } = await generateAdHocCertificate();
+    fingerprint = normalizeFingerprint(new X509Certificate(cert).fingerprint256);
+    server = createServer({ key, cert });
     webSocketServer = new WebSocketServer({ server });
     webSocketServer.on('connection', (socket) => {
       socket.on('message', (data: Buffer) => receivedMessages.push(data.toString()));

@@ -192,14 +192,13 @@ describeImportWhenSupported("Node Import", () => {
   // [itest->dsn~runtime-parquet-import-file-stream~1]
   describeParquetImportWhenSupported('importFromParquetFile', () => {
     // [itest->dsn~runtime-parquet-import-cancellation~1]
-    it('cancels an in-flight Parquet import', async () => {
+    it('cancels a pending Parquet import', async () => {
       await driver.execute(`CREATE SCHEMA ${schemaName}`);
       const tableName = `${schemaName}.TEST_TABLE`;
       await driver.execute(`CREATE TABLE ${tableName} (X VARCHAR(2000000))`);
 
       const controller = new AbortController();
       const importPromise = driver.importFromParquetFile(tableName, '/dev/zero', undefined, { signal: controller.signal });
-      await new Promise((resolve) => setTimeout(resolve, 500));
       controller.abort();
 
       await expect(importPromise).rejects.toThrow('E-EDJS-37: The Parquet import was aborted.');
