@@ -4,9 +4,11 @@ Code name:
 
 ## Summary
 
+Replace node-forge with node-rsa and selfsigned.
+
 ## Features
 
-* ISSUE_NUMBER: description
+* #113: Replace node-forge with node-rsa and selfsigned
 
 ## Dependency Updates
 
