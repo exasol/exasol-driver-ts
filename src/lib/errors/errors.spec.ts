@@ -51,6 +51,37 @@ describe('errors (Node)', () => {
         "E-EDJS-16: Socket error: '{\"code\":\"ECONNREFUSED\"}'",
       );
     });
+
+    it('reports the code and the inner errors of an aggregate socket error', () => {
+      const aggregate = Object.assign(
+        new AggregateError([new Error('connect ECONNREFUSED ::1:1'), new Error('connect ECONNREFUSED 127.0.0.1:1')], ''),
+        { code: 'ECONNREFUSED' },
+      );
+
+      expect(newSocketError({ message: '', error: aggregate }).message).toBe(
+        "E-EDJS-16: Socket error: 'ECONNREFUSED: connect ECONNREFUSED ::1:1; connect ECONNREFUSED 127.0.0.1:1'",
+      );
+    });
+
+    it('joins the inner errors of an aggregate socket error without a code', () => {
+      const aggregate = new AggregateError([new Error('inner: one'), new Error('inner: two')], '');
+
+      expect(newSocketError(aggregate).message).toBe("E-EDJS-16: Socket error: 'inner: one; inner: two'");
+    });
+
+    it('reports the code of a nested socket error without a message', () => {
+      const cause = { message: '', error: Object.assign(new Error(''), { code: 'ECONNRESET' }) };
+
+      expect(newSocketError(cause).message).toBe("E-EDJS-16: Socket error: 'ECONNRESET'");
+    });
+
+    it('keeps a non-empty message even when the cause carries an aggregate error', () => {
+      const aggregate = new AggregateError([new Error('inner: one')], '');
+
+      expect(newSocketError({ message: 'top-level message', error: aggregate }).message).toBe(
+        "E-EDJS-16: Socket error: 'top-level message'",
+      );
+    });
   });
 
   it('explains how many values a prepared statement accepts', () => {
