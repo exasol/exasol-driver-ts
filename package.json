@@ -54,6 +54,7 @@
     "hyparquet-writer": "^0.18.10",
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
+    "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "rollup": "^5.1.0",
     "testcontainers": "^12.2.3",

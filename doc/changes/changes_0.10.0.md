@@ -17,6 +17,13 @@ and abort-aware.
 
 * #113: Replace node-forge with node-rsa and selfsigned
 
+## Security
+
+* #155: Updated Playwright from 1.63.0 to 1.66.1, selecting Chromium 161.0.8219.4 for browser tests, newer than the fix for [CVE-2026-118306](https://security-tracker.debian.org/tracker/CVE-2026-118306), a FileSystem use-after-free vulnerability.
+* Updated the development dependency `semver` to 7.8.6, fixing [GHSA-rfgr-cjwv-66j6](https://github.com/advisories/GHSA-rfgr-cjwv-66j6), a denial of service in range parsing.
+* The TypeDoc dependency on `minimatch` remains affected by [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) and [GHSA-c859-jr93-m5j4](https://github.com/advisories/GHSA-c859-jr93-m5j4); these development-only paths are allowlisted pending TypeDoc support for a patched version (see #141).
+* Some development dependencies still use `minimatch` 11.0.9, affected by the low-severity [GHSA-3924-r96c-gp9w](https://github.com/advisories/GHSA-3924-r96c-gp9w).
+
 ## Dependency Updates
 
 ### Compile Dependency Updates
@@ -34,6 +41,7 @@ and abort-aware.
 * Updated `rollup:^4.63.5` to `^5.1.0`
 * Updated `eslint:^10.11.0` to `^10.17.0`
 * Updated `vite:^8.4.0` to `^8.4.4`
+* Added `playwright:^1.66.1`
 * Updated `@babel/preset-typescript:^8.0.1` to `^8.1.8`
 * Updated `ts-jest:^29.4.14` to `^29.4.15`
 * Updated `eslint-plugin-jest:^29.16.6` to `^29.18.2`
