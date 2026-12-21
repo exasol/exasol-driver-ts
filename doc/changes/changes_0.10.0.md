@@ -38,6 +38,7 @@ and abort-aware.
 * Updated `@typescript/native:npm:typescript@^7.0.2` to `npm:typescript@^7.1.2`
 * Updated `eslint-config-prettier:^10.1.8` to `^10.2.0`
 * Updated `globals:^17.13.0` to `^17.15.0`
+* Added `@rollup/plugin-commonjs:^29.1.2`
 * Updated `rollup:^4.63.5` to `^5.1.0`
 * Updated `eslint:^10.11.0` to `^10.17.0`
 * Updated `vite:^8.4.0` to `^8.4.4`
@@ -47,6 +48,7 @@ and abort-aware.
 * Updated `eslint-plugin-jest:^29.16.6` to `^29.18.2`
 * Updated `@rollup/plugin-json:^6.1.0` to `^6.2.0`
 * Updated `ws:^8.22.0` to `^8.23.4`
+* Added `events:^3.3.0`
 * Updated `testcontainers:^12.2.0` to `^12.2.3`
 * Updated `@babel/preset-env:^8.0.6` to `^8.1.5`
 * Updated `@rollup/plugin-typescript:^12.3.0` to `^12.4.0`
@@ -56,5 +58,6 @@ and abort-aware.
 * Updated `@types/node:^26.6.3` to `^26.6.12`
 * Updated `audit-ci:^7.1.0` to `^7.1.2`
 * Updated `typescript-eslint:~8.72.2` to `~8.76.0`
+* Added `@rollup/plugin-node-resolve:^16.1.0`
 * Updated `tslib:^2.8.1` to `^2.9.1`
 * Removed `@types/node-forge:^1.3.14`
