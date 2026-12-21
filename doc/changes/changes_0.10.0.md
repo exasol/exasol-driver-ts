@@ -1,4 +1,4 @@
-# Exasol Driver ts 0.10.0, released 2026-??-??
+# Exasol Driver ts 0.10.0, released 2026-12-21
 
 Code name: Replace node-forge
 
