@@ -1,5 +1,7 @@
 import json from '@rollup/plugin-json';
 import typescript from '@rollup/plugin-typescript';
+import commonjs from '@rollup/plugin-commonjs';
+import { nodeResolve } from '@rollup/plugin-node-resolve';
 
 import { readFileSync } from 'node:fs';
 const pkg = JSON.parse(readFileSync('package.json', { encoding: 'utf8' }));
@@ -38,9 +40,10 @@ export default [
       },
     ],
     external: [
-      ...Object.keys(pkg.dependencies || {}),
+      // Bundle generic-pool with a browser-compatible events implementation.
+      ...Object.keys(pkg.dependencies || {}).filter((dependency) => dependency !== 'generic-pool'),
       ...Object.keys(pkg.peerDependencies || {}),
     ],
-    plugins: [json(), typescript()],
+    plugins: [json(), nodeResolve({ browser: true, preferBuiltins: false }), commonjs(), typescript()],
   },
 ];
