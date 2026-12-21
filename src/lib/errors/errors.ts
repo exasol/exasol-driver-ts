@@ -12,12 +12,44 @@ export const newSocketClosedError = (cause: unknown) => {
   return new ExaErrorBuilder('E-EDJS-36').message('Socket closed: code {{code}}, reason {{reason}}.', code, reason).error();
 };
 
+/**
+ * Describes an error that has no message of its own, using its code and the errors it aggregates, e.g. the
+ * `AggregateError` that Node.js reports for a host name that resolves to both an IPv4 and an IPv6 address.
+ */
+const describeSocketErrorDetails = (error: unknown): string => {
+  if (typeof error === 'string') {
+    return error;
+  }
+  if (typeof error !== 'object' || error === null) {
+    return '';
+  }
+  const { code, errors, message } = error as { code?: unknown; errors?: unknown; message?: unknown };
+  if (typeof message === 'string' && message !== '') {
+    return message;
+  }
+  const inner = Array.isArray(errors) ? errors.map(describeSocketErrorDetails).filter((entry) => entry !== '') : [];
+  if (inner.length > 0) {
+    return typeof code === 'string' && code !== '' ? `${code}: ${inner.join('; ')}` : inner.join('; ');
+  }
+  return typeof code === 'string' ? code : '';
+};
+
 const getSocketErrorMessage = (cause: unknown): string => {
-  if (cause instanceof Error) {
+  if (cause instanceof Error && cause.message !== '') {
     return cause.message;
   }
-  if (typeof cause === 'object' && cause !== null && 'message' in cause && typeof cause.message === 'string') {
-    return cause.message;
+  if (typeof cause === 'object' && cause !== null) {
+    const { error, errors, message } = cause as { error?: unknown; errors?: unknown; message?: unknown };
+    if (typeof message === 'string' && message !== '') {
+      return message;
+    }
+    if (Array.isArray(errors)) {
+      return describeSocketErrorDetails(cause);
+    }
+    const nested = describeSocketErrorDetails(error);
+    if (nested !== '') {
+      return nested;
+    }
   }
   if (cause instanceof Event) {
     return `Event type ${cause.type}: ${JSON.stringify(cause)}`;
