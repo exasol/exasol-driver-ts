@@ -102,9 +102,13 @@ jobs:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
 
   build:
+    if: ${{ always() }}
     runs-on: ubuntu-slim
     permissions:
       contents: read
     needs: [quality-gates, trace-requirements, node-compatibility-tests, integration-tests]
     steps:
-      - run: echo "All checks passed, build successful!"
+      - name: Check dependency results
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: jq -e 'all(.[]; .result == "success")' <<< "$NEEDS"
