@@ -837,11 +837,17 @@ describe('sqlClient', () => {
     // [utest->dsn~runtime-dsn-tunnel-address~1]
     it('stops waiting for the connection when the import is aborted', async () => {
       const factory = new MultiHostMockWebsocketFactory({}, 'hang');
-      driver = new ExasolDriver(factory.factory, { accessToken: 'access-token', host: 'exasol1', connectTimeout: 0 });
+      let notifySocketCreated!: () => void;
+      const socketCreated = new Promise<void>((resolve) => { notifySocketCreated = resolve; });
+      driver = new ExasolDriver((url, options) => {
+        const socket = factory.factory(url, options);
+        notifySocketCreated();
+        return socket;
+      }, { accessToken: 'access-token', host: 'exasol1', connectTimeout: 0 });
       const controller = new AbortController();
 
       const importPromise = driver.importFromCsvFile('targetTable', 'README.md', undefined, { signal: controller.signal });
-      await new Promise((resolve) => setTimeout(resolve, 10));
+      await socketCreated;
       controller.abort();
 
       await expect(importPromise).rejects.toThrow('E-EDJS-20');

@@ -7,5 +7,8 @@
     // which minimatch 11 removed, so the overrides in package.json leave typedoc on minimatch 10. typedoc only matches the
     // patterns from our own typedoc.json. Remove this entry once typedoc supports minimatch >= 11.0.1 (see #141).
     "GHSA-g3hv-75wg-m249|typedoc>minimatch",
+    // minimatch.escape() may produce patterns that do not match literally. TypeDoc does not use this API.
+    // Remove this entry once typedoc supports a patched minimatch release (see #141).
+    "GHSA-c859-jr93-m5j4|typedoc>minimatch",
   ],
 }

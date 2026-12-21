@@ -1,3 +1,7 @@
 sources:
   - type: npm
     path: package.json
+excludes:
+  # PK marks manually maintained workflows as generated for npm projects.
+  # This will be fixed in https://github.com/exasol/project-keeper/issues/832
+  - "E-PK-CORE-18: Outdated content: '.gitattributes'"

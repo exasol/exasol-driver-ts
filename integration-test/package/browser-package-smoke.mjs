@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { createRequire, isBuiltin } from 'node:module';
+import { build } from 'vite';
 
 const forbiddenModules = ['node:fs', 'node:net', 'node:tls', 'node:path', 'node:stream'];
 
@@ -11,6 +12,8 @@ for (const moduleName of forbiddenModules) {
   assert.ok(!browserEsm.includes(moduleName), `browser ESM output resolves ${moduleName}`);
   assert.ok(!browserCjs.includes(moduleName), `browser CommonJS output resolves ${moduleName}`);
 }
+assert.doesNotMatch(browserEsm, /from\s+['"]generic-pool['"]/);
+assert.doesNotMatch(browserCjs, /require\(['"]generic-pool['"]\)/);
 assert.ok(!browserEsm.includes('importFromCsvFile'));
 assert.ok(!browserEsm.includes('importFromParquetFile'));
 assert.ok(!browserEsm.includes('exportToCsvFile'));
@@ -31,3 +34,24 @@ for (const browserExports of [browserEsmExports, browserCjsExports]) {
   assert.equal('importFromCsvFile' in driver, false);
   assert.equal('exportToCsvFile' in driver, false);
 }
+
+// Exercise the published browser entry and its dependencies as a Vite consumer, without Node polyfills.
+await build({
+  configFile: false,
+  logLevel: 'silent',
+  plugins: [
+    {
+      name: 'reject-node-builtins',
+      enforce: 'pre',
+      resolveId(source, importer) {
+        if (isBuiltin(source)) {
+          throw new Error(`Browser package imports Node.js built-in ${source} from ${importer}`);
+        }
+      },
+    },
+  ],
+  build: {
+    write: false,
+    rolldownOptions: { input: 'dist/browser.esm.js' },
+  },
+});
