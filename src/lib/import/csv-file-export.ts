@@ -20,6 +20,7 @@ interface ExportCsvFileParameters {
 }
 
 // [impl->dsn~decision-stream-csv-through-export-tunnel~1]
+// [impl->dsn~csv-export-components~2]
 export async function exportCsvFile({
   filePath, ...parameters
 }: ExportCsvFileParameters): Promise<number> {

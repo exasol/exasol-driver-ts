@@ -86,7 +86,7 @@ Covers:
 
 Needs: impl
 
-Tags: csv-import, nodejs
+Tags: csv_import, nodejs
 
 ## CSV Export
 
@@ -117,7 +117,7 @@ Covers:
 
 Needs: impl
 
-Tags: csv-export, nodejs
+Tags: csv_export, nodejs
 
 ### How to Select the Compression Format?
 
@@ -145,7 +145,7 @@ Covers:
 
 Needs: impl
 
-Tags: csv-export, compression, nodejs
+Tags: csv_export, compression, nodejs
 
 ## Server Certificates
 
