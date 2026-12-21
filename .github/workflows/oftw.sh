@@ -3,7 +3,7 @@
 set -o errexit
 set -o nounset
 
-readonly version="4.9.0"
+readonly version="4.12.1"
 readonly default_local_repo="${HOME}/.m2/repository"
 
 if [ -d "$default_local_repo" ]; then
@@ -17,7 +17,7 @@ readonly jar_file="$local_repo/org/itsallcode/openfasttrace/openfasttrace/$versi
 
 if [ ! -f "$jar_file" ]; then
     echo "JAR file $jar_file not found in local Maven repository. Downloading it..."
-    mvn --batch-mode org.apache.maven.plugins:maven-dependency-plugin:3.10.0:get \
+    mvn --batch-mode org.apache.maven.plugins:maven-dependency-plugin:3.11.0:get \
         -Dartifact=org.itsallcode.openfasttrace:openfasttrace:"$version" \
         -Dtransitive=false
 fi
